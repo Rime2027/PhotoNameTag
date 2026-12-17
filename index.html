@@ -358,7 +358,6 @@
   dialog::backdrop { background: rgba(15, 23, 42, .38); }
   .dlg-body { padding: 20px 22px 18px; }
   .dlg-body h2 { margin: 0 0 6px; font-size: 17px; }
-  .dlg-body p.tip { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
   #batchText {
     width: 100%;
     font: inherit;
@@ -391,31 +390,6 @@
   .q-tier:disabled { opacity: .45; }
   .est-line { margin: 4px 0 12px; font-size: 12px; color: var(--muted); }
   .est-line b { color: var(--text); }
-  .exp-progress {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--hover);
-    overflow: hidden;
-    margin: 14px 0 6px;
-  }
-  .exp-progress i {
-    display: block;
-    height: 100%;
-    width: 0;
-    background: var(--primary);
-    border-radius: 999px;
-    transition: width 1s ease;
-  }
-  .exp-progress.run i { width: 100%; }
-  .done-icon {
-    width: 42px; height: 42px;
-    border-radius: 50%;
-    background: #16a34a;
-    color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px;
-    margin-bottom: 10px;
-  }
   .field {
     display: grid;
     grid-template-columns: 64px 1fr 42px;
@@ -1160,13 +1134,15 @@ const FloatBar = {
       <div class="pop-wrap">
         <button class="fb-btn" title="描边" @click="togglePop('stroke')">描边<i class="swatch" :style="{background: current.strokeColor}"></i></button>
         <div class="fb-pop" :class="{open: openPop==='stroke'}">
-          <div class="pop-title">描边颜色</div>
+          <div class="pop-title">描边</div>
+          <button class="pop-item" :class="{active: !current.strokeRatio}" @click="applyStyle({strokeRatio: 0})">无描边<span class="tick">✓</span></button>
+          <div class="pop-title">描边颜色（选中即启用描边）</div>
           <div class="fb-swatches">
             <button v-for="c in PALETTE" :key="c" :style="{background: c}" :title="c"
-              :class="{active: c.toLowerCase() === current.strokeColor.toLowerCase()}"
-              @click="applyStyle({strokeColor: c})"></button>
+              :class="{active: current.strokeRatio > 0 && c.toLowerCase() === current.strokeColor.toLowerCase()}"
+              @click="applyStyle({strokeColor: c, strokeRatio: 0.0045})"></button>
           </div>
-          <label class="fb-row">自选<input type="color" :value="current.strokeColor" @input="applyStyle({strokeColor: $event.target.value})"></label>
+          <label class="fb-row">自选<input type="color" :value="current.strokeColor" @input="applyStyle({strokeColor: $event.target.value, strokeRatio: 0.0045})"></label>
         </div>
       </div>
 
@@ -1319,14 +1295,10 @@ const BatchModal = {
 const ExportModal = {
   setup() {
     const dlg = ref(null);
-    const phase = ref('form');            // form | progress | done
-    const progRun = ref(false);
+    const busy = ref(false);              // 编码/写入中
     const mime = ref('image/jpeg');
     const tier = ref('high');
     const est = ref('');
-    const savedName = ref('');
-    const fileSize = ref(0);
-    const blobUrl = ref('');
     let estToken = 0;
 
     watch(() => store.exportOpen, v => {
@@ -1334,9 +1306,7 @@ const ExportModal = {
       const s = store.exportSettings;
       mime.value = s.mime === 'image/png' ? 'image/png' : 'image/jpeg';
       tier.value = s.tier || 'high';
-      phase.value = 'form';
       est.value = '';
-      blobUrl.value = '';
       dlg.value.showModal();
       store.exportOpen = false;
       updateEstimate();
@@ -1358,6 +1328,7 @@ const ExportModal = {
     }
 
     async function onConfirm() {
+      if (busy.value) return;
       store.exportSettings = {
         mime: mime.value,
         quality: EXPORT_QUALITY[tier.value],
@@ -1366,10 +1337,12 @@ const ExportModal = {
       };
       const suggested = defaultExportName() + '.' + exportExt(mime.value);
 
-      // 始终唤起系统保存窗口：位置与文件名都在资源管理器式窗口中确定
+      // busy 在弹保存窗口前就置位：期间锁住 Esc / 取消 / 重复点击
+      busy.value = true;
       let fileHandle = null;
       if (typeof window.showSaveFilePicker === 'function') {
         try {
+          // 在用户手势内同步唤起系统保存窗口：位置与文件名在窗口中确定
           fileHandle = await window.showSaveFilePicker({
             suggestedName: suggested,
             types: [{
@@ -1378,20 +1351,17 @@ const ExportModal = {
             }]
           });
         } catch (e) {
+          busy.value = false;
           return;   // 用户取消保存窗口，留在表单
         }
       }
 
-      phase.value = 'progress';
-      await nextTick();
-      progRun.value = true;
       try {
         const blob = await renderExportBlob(mime.value, EXPORT_QUALITY[tier.value]);
         if (fileHandle) {
           const w = await fileHandle.createWritable();
           await w.write(blob);
           await w.close();
-          savedName.value = fileHandle.name || suggested;
         } else {
           // 浏览器不支持系统保存窗口（如 Firefox）：退回默认下载
           const a = document.createElement('a');
@@ -1401,74 +1371,46 @@ const ExportModal = {
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-          savedName.value = suggested;
         }
-        fileSize.value = blob.size;
-        blobUrl.value = URL.createObjectURL(blob);
+        // 写入完成后直接关闭弹窗，不再弹任何成功提示
+        dlg.value.close();
       } catch (e) {
-        phase.value = 'form';
-        progRun.value = false;
         toast(e.message || '导出失败', 'error');
-        return;
+      } finally {
+        busy.value = false;
       }
-      setTimeout(() => { phase.value = 'done'; progRun.value = false; }, 1100);
     }
 
-    function viewImage() {
-      if (blobUrl.value) window.open(blobUrl.value, '_blank');
-    }
     function onCancel() {
-      if (phase.value === 'progress') return;
+      if (busy.value) return;
       dlg.value.close();
     }
     function blockEsc(e) {
-      if (phase.value === 'progress') e.preventDefault();
+      if (busy.value) e.preventDefault();
     }
-    return {
-      dlg, phase, progRun, mime, tier, est, savedName, fileSize,
-      onConfirm, viewImage, onCancel, blockEsc, fmtSize
-    };
+    return { dlg, busy, mime, tier, est, onConfirm, onCancel, blockEsc };
   },
   template: `
     <dialog ref="dlg" @cancel="blockEsc">
-      <div v-if="phase==='form'" class="dlg-body">
+      <div class="dlg-body">
         <h2>导出图片</h2>
         <div class="pop-title" style="padding-left:0">格式</div>
         <div class="quality-tiers two">
-          <button type="button" class="q-tier" :class="{active: mime==='image/jpeg'}" @click="mime='image/jpeg'">JPG</button>
-          <button type="button" class="q-tier" :class="{active: mime==='image/png'}" @click="mime='image/png'">PNG</button>
+          <button type="button" class="q-tier" :class="{active: mime==='image/jpeg'}" :disabled="busy" @click="mime='image/jpeg'">JPG</button>
+          <button type="button" class="q-tier" :class="{active: mime==='image/png'}" :disabled="busy" @click="mime='image/png'">PNG</button>
         </div>
         <div class="pop-title" style="padding-left:0">画质</div>
         <div class="quality-tiers">
           <button v-for="(label, k) in {normal:'普通', high:'超清', max:'原画'}" :key="k" type="button"
-            class="q-tier" :class="{active: tier===k}" :disabled="mime==='image/png'"
+            class="q-tier" :class="{active: tier===k}" :disabled="mime==='image/png' || busy"
             @click="tier = k">{{ label }}</button>
         </div>
         <p class="est-line">预估大小：<b>{{ est || '—' }}</b>
           <span v-if="mime==='image/png'">（PNG 无损格式，体积较大）</span></p>
         <p class="est-line" style="margin-top:0">点击「导出」后在弹出的保存窗口中选择位置与文件名。</p>
         <div class="dlg-actions">
-          <button type="button" class="ghost-btn" @click="onCancel">取消</button>
-          <button type="button" class="primary-btn" @click="onConfirm">导出</button>
-        </div>
-      </div>
-
-      <div v-else-if="phase==='progress'" class="dlg-body">
-        <h2>导出中</h2>
-        <p class="tip">正在生成图片，请稍后…</p>
-        <div class="exp-progress" :class="{run: progRun}"><i></i></div>
-        <div class="dlg-actions">
-          <button type="button" class="ghost-btn" disabled>取消</button>
-        </div>
-      </div>
-
-      <div v-else class="dlg-body">
-        <div class="done-icon">✓</div>
-        <h2 style="margin:0 0 6px">导出成功！</h2>
-        <p class="tip">{{ savedName }} · {{ fmtSize(fileSize) }}</p>
-        <div class="dlg-actions">
-          <button type="button" class="ghost-btn" @click="viewImage">查看图片</button>
-          <button type="button" class="primary-btn" @click="dlg.close()">完成</button>
+          <button type="button" class="ghost-btn" :disabled="busy" @click="onCancel">取消</button>
+          <button type="button" class="primary-btn" :disabled="busy" @click="onConfirm">{{ busy ? '导出中…' : '导出' }}</button>
         </div>
       </div>
     </dialog>`
