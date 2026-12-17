@@ -1,0 +1,97 @@
+- generic [ref=f4e3]:
+  - banner [ref=f4e4]:
+    - generic [ref=f4e5]:
+      - generic [ref=f4e6]: 字
+      - generic [ref=f4e7]: 图片姓名标注工具
+    - generic [ref=f4e8]:
+      - button "换图" [ref=f4e9] [cursor=pointer]
+      - button "撤销" [ref=f4e11] [cursor=pointer]
+      - button "重做" [disabled] [ref=f4e12]
+      - button "导出" [ref=f4e13] [cursor=pointer]
+  - main [ref=f4e14]:
+    - generic [ref=f4e15]:
+      - generic [ref=f4e30]:
+        - generic [ref=f4e31]:
+          - button "拖动" [ref=f4e32] [cursor=pointer]
+          - button "连续放置" [ref=f4e33] [cursor=pointer]
+        - generic [ref=f4e35]:
+          - button "全部" [ref=f4e36] [cursor=pointer]
+          - button "选中" [ref=f4e37] [cursor=pointer]
+        - button "微软雅黑 ▾" [ref=f4e40] [cursor=pointer]:
+          - generic [ref=f4e41]: 微软雅黑
+          - generic [ref=f4e42]: ▾
+        - button "84px ▾" [ref=f4e44] [cursor=pointer]:
+          - generic [ref=f4e45]: 84px
+          - generic [ref=f4e46]: ▾
+        - button "B" [ref=f4e48] [cursor=pointer]
+        - button "I" [ref=f4e50] [cursor=pointer]
+        - button "U" [ref=f4e52] [cursor=pointer]
+        - button "A" [ref=f4e56] [cursor=pointer]
+        - button "描边" [ref=f4e59] [cursor=pointer]
+        - button "无背景 ▾" [ref=f4e62] [cursor=pointer]:
+          - generic [ref=f4e63]: 无背景
+          - generic [ref=f4e64]: ▾
+        - button "快捷样式 ▾" [ref=f4e66] [cursor=pointer]:
+          - text: 快捷样式
+          - generic [ref=f4e67]: ▾
+      - generic [ref=f4e68]:
+        - img "待标注图片"
+        - generic [ref=f4e87]: 张三
+        - generic [ref=f4e88]: 李四
+        - generic [ref=f4e89]: 王五
+        - generic [ref=f4e90]: 赵六
+        - generic [ref=f4e91]: 孙七
+        - generic [ref=f4e92]: 周八
+        - generic [ref=f4e93]: 吴九
+        - generic [ref=f4e94]: 郑十
+        - generic [ref=f4e135]: 姓名
+        - generic [ref=f4e141]: 姓名
+    - complementary [ref=f4e20]:
+      - generic [ref=f4e21]:
+        - generic [ref=f4e22]:
+          - generic [ref=f4e23]: 姓名列表 (10)
+          - generic [ref=f4e24]:
+            - button "批量添加" [ref=f4e25] [cursor=pointer]
+            - button "添加" [ref=f4e26] [cursor=pointer]
+            - button "清空" [ref=f4e27] [cursor=pointer]
+        - list [ref=f4e28]:
+          - listitem [ref=f4e95] [cursor=pointer]:
+            - generic [ref=f4e96]: "1"
+            - textbox [ref=f4e98]: 张三
+            - button "✕" [ref=f4e99]
+          - listitem [ref=f4e100] [cursor=pointer]:
+            - generic [ref=f4e101]: "2"
+            - textbox [ref=f4e103]: 李四
+            - button "✕" [ref=f4e104]
+          - listitem [ref=f4e105] [cursor=pointer]:
+            - generic [ref=f4e106]: "3"
+            - textbox [ref=f4e108]: 王五
+            - button "✕" [ref=f4e109]
+          - listitem [ref=f4e110] [cursor=pointer]:
+            - generic [ref=f4e111]: "4"
+            - textbox [ref=f4e113]: 赵六
+            - button "✕" [ref=f4e114]
+          - listitem [ref=f4e115] [cursor=pointer]:
+            - generic [ref=f4e116]: "5"
+            - textbox [ref=f4e118]: 孙七
+            - button "✕" [ref=f4e119]
+          - listitem [ref=f4e120] [cursor=pointer]:
+            - generic [ref=f4e121]: "6"
+            - textbox [ref=f4e123]: 周八
+            - button "✕" [ref=f4e124]
+          - listitem [ref=f4e125] [cursor=pointer]:
+            - generic [ref=f4e126]: "7"
+            - textbox [ref=f4e128]: 吴九
+            - button "✕" [ref=f4e129]
+          - listitem [ref=f4e130] [cursor=pointer]:
+            - generic [ref=f4e131]: "8"
+            - textbox [ref=f4e133]: 郑十
+            - button "✕" [ref=f4e134]
+          - listitem [ref=f4e136] [cursor=pointer]:
+            - generic [ref=f4e137]: "9"
+            - textbox [ref=f4e139]: 姓名
+            - button "✕" [ref=f4e140]
+          - listitem [ref=f4e142] [cursor=pointer]:
+            - generic [ref=f4e143]: "10"
+            - textbox [ref=f4e145]: 姓名
+            - button "✕" [ref=f4e146]
